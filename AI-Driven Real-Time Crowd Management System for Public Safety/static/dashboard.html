@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Crowd Management System - Real-Time Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    animation: {
+                        'pulse-slow': 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'shimmer': 'shimmer 2s linear infinite',
+                        'fade-in': 'fadeIn 0.5s ease-in',
+                        'slide-up': 'slideUp 0.4s ease-out',
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        /* Prevent background scroll when modal open */
+        body.modal-open {
+            overflow: hidden;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        @keyframes shimmer {
+            0% { background-position: -1000px 0; }
+            100% { background-position: 1000px 0; }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -20px);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, 0);
+            }
+        }
+
+        @keyframes slideUpModal {
+            from {
+                opacity: 1;
+                transform: translate(-50%, 0);
+            }
+            to {
+                opacity: 0;
+                transform: translate(-50%, -20px);
+            }
+        }
+        
+        .glass {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .glass-dark {
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .card-hover {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-8px) scale(1.02);
+        }
+        
+        .skeleton {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .neon-glow {
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.4),
+                        0 0 40px rgba(102, 126, 234, 0.2),
+                        0 0 60px rgba(102, 126, 234, 0.1);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 text-gray-100 font-sans relative overflow-x-hidden">
+    <!-- Animated background elements -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none">
+        <div class="absolute top-0 left-1/4 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl animate-float"></div>
+        <div class="absolute bottom-0 right-1/4 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl animate-float" style="animation-delay: 2s;"></div>
+    </div>
+    
+    <div class="glass-dark sticky top-0 z-50 border-b border-white/10 shadow-2xl">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-white">Crowd Management</h1>
+                        <p class="text-xs text-gray-400">Real-Time Monitoring Dashboard</p>
+                    </div>
+                </div>
+                <!-- <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-2 px-4 py-2 bg-white/5 rounded-lg border border-white/10">
+                        <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse" id="connectionStatus"></span>
+                        <span class="text-sm text-gray-300" id="connectionText">Connecting...</span>
+                    </div>
+                </div> -->
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 relative z-10">
+        <!-- Action Bar -->
+        <div class="glass rounded-2xl p-4 mb-8 border border-white/10 shadow-xl">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div class="flex flex-wrap gap-3">
+                    <button class="group px-5 py-2.5 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-xl font-semibold hover:from-blue-600 hover:to-cyan-600 transform hover:-translate-y-1 hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-2xl hover:shadow-blue-500/50 flex items-center gap-2" onclick="refreshData()">
+                        <svg class="w-5 h-5 group-hover:rotate-180 transition-transform duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                        Refresh
+                    </button>
+                    <button class="group px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-xl font-semibold hover:from-emerald-600 hover:to-teal-600 transform hover:-translate-y-1 hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-2xl hover:shadow-emerald-500/50 flex items-center gap-2" onclick="exportData()">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        Export
+                    </button>
+                    <button class="group px-5 py-2.5 bg-gradient-to-r from-red-500 to-rose-500 text-white rounded-xl font-semibold hover:from-red-600 hover:to-rose-600 transform hover:-translate-y-1 hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-2xl hover:shadow-red-500/50 flex items-center gap-2" onclick="showEmergencyModal()">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                        </svg>
+                        Emergency
+                    </button>
+                    <button class="group px-5 py-2.5 bg-gradient-to-r from-purple-500 to-indigo-500 text-white rounded-xl font-semibold hover:from-purple-600 hover:to-indigo-600 transform hover:-translate-y-1 hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-2xl hover:shadow-indigo-500/50 flex items-center gap-2" onclick="showModelComparison()">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18M3 12h18M3 17h18" />
+                        </svg>
+                        Compare Models
+                    </button>
+                    <a href="/static/analytics.html" class="group px-5 py-2.5 bg-gradient-to-r from-pink-500 to-rose-500 text-white rounded-xl font-semibold hover:from-pink-600 hover:to-rose-600 transform hover:-translate-y-1 hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-2xl hover:shadow-pink-500/50 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                        </svg>
+                        Analytics
+                    </a>
+                    <a href="/static/advanced_features.html" class="group px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-teal-500 text-white rounded-xl font-semibold hover:from-cyan-600 hover:to-teal-600 transform hover:-translate-y-1 hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-2xl hover:shadow-cyan-500/50 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                        Advanced Features
+                    </a>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button class="group px-4 py-2 bg-white/5 hover:bg-white/10 text-gray-300 rounded-xl font-medium transition-all duration-300 border border-white/10 hover:border-white/20 flex items-center gap-2" onclick="stopTTS()">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path>
+                        </svg>
+                        Mute
+                    </button>
+                    <button class="group px-4 py-2 bg-white/5 hover:bg-white/10 text-gray-300 rounded-xl font-medium transition-all duration-300 border border-white/10 hover:border-white/20 flex items-center gap-2" onclick="testTTS()">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                        </svg>
+                        Test
+                    </button>
+                    <span id="ttsStatus" class="px-4 py-2 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-xl text-sm font-semibold shadow-lg flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                        </svg>
+                        Audio Ready
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Zone Cards Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8" id="zonesGrid">
+            <div class="glass rounded-2xl p-8 border border-white/10 animate-pulse">
+                <div class="h-4 bg-white/20 rounded w-3/4 mb-4"></div>
+                <div class="h-32 bg-white/10 rounded-xl mb-4"></div>
+                <div class="flex gap-4 mb-4">
+                    <div class="h-16 bg-white/10 rounded-lg flex-1"></div>
+                    <div class="h-16 bg-white/10 rounded-lg flex-1"></div>
+                </div>
+                <div class="h-2 bg-white/10 rounded-full"></div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <div class="glass rounded-2xl p-6 border border-white/10 shadow-2xl hover:shadow-purple-500/20 transition-all duration-300 card-hover">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h3 class="text-xl font-bold text-white mb-1">Zone Distribution</h3>
+                        <p class="text-sm text-gray-400">Real-time crowd analytics</p>
+                    </div>
+                    <div class="w-12 h-12 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                        </svg>
+                    </div>
+                </div>
+                <div id="distributionChart" class="w-full" style="height: 300px;"></div>
+                <div class="flex justify-center gap-6 mt-6 pt-6 border-t border-white/10">
+                    <div class="flex items-center gap-2">
+                        <div class="w-3 h-3 bg-emerald-400 rounded-full shadow-lg shadow-emerald-500/50"></div>
+                        <span class="text-sm text-gray-300">Low</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="w-3 h-3 bg-amber-400 rounded-full shadow-lg shadow-amber-500/50"></div>
+                        <span class="text-sm text-gray-300">Medium</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="w-3 h-3 bg-red-400 rounded-full shadow-lg shadow-red-500/50"></div>
+                        <span class="text-sm text-gray-300">High</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alerts Panel -->
+        <div class="glass rounded-2xl p-6 border border-white/10 shadow-2xl mb-6 card-hover">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 bg-gradient-to-br from-red-500 to-rose-600 rounded-xl flex items-center justify-center shadow-lg">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold text-white">Recent Alerts</h3>
+                    <p class="text-sm text-gray-400">Active notifications</p>
+                </div>
+            </div>
+            <div id="alertsList" class="space-y-3">
+                <div class="text-center py-12">
+                    <div class="inline-block w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-4">
+                        <svg class="w-8 h-8 text-gray-400 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                    </div>
+                    <p class="text-gray-400">Loading alerts...</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Notification Log -->
+        <div class="glass rounded-2xl p-6 border border-white/10 shadow-2xl mb-6 card-hover">
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-white">Notification Log</h3>
+                        <p class="text-sm text-gray-400">System activity history</p>
+                    </div>
+                </div>
+            </div>
+            <div id="notificationLog" class="max-h-72 overflow-y-auto bg-black/20 rounded-xl p-4 font-mono text-xs whitespace-pre-wrap border border-white/10 scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent">
+                <div class="text-center py-12 text-gray-400">Loading notifications...</div>
+            </div>
+            <button class="w-full mt-4 px-6 py-3 bg-gradient-to-r from-gray-700 to-gray-800 hover:from-gray-600 hover:to-gray-700 text-white rounded-xl font-semibold transform hover:-translate-y-1 transition-all duration-300 shadow-lg hover:shadow-xl border border-white/10" onclick="loadNotificationLog()" id="refreshNotificationsBtn">
+                <span class="flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    Refresh Notifications
+                </span>
+            </button>
+        </div>
+        
+        <!-- Test Notifications -->
+        <div class="glass rounded-2xl p-6 border border-white/10 shadow-2xl card-hover">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold text-white">Test Notifications</h3>
+                    <p class="text-sm text-gray-400">Send test messages</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <button class="group px-6 py-4 bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white rounded-xl font-semibold transform hover:-translate-y-1 hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-2xl hover:shadow-blue-500/50 flex items-center justify-center gap-2" onclick="sendTestNotification()" id="testNotificationBtn">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                    </svg>
+                    Send Test SMS
+                </button>
+                <button class="group px-6 py-4 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white rounded-xl font-semibold transform hover:-translate-y-1 hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-2xl hover:shadow-emerald-500/50 flex items-center justify-center gap-2" onclick="sendTestEmail()" id="testEmailBtn">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                    </svg>
+                    Send Test Email
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Emergency Modal -->
+    <div id="emergencyModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-[2000] flex items-center justify-center p-4 animate-fade-in">
+        <div class="glass-dark rounded-3xl p-8 max-w-md w-full shadow-2xl border border-white/20 transform transition-all animate-slide-up">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-12 h-12 bg-gradient-to-br from-red-500 to-rose-600 rounded-xl flex items-center justify-center shadow-lg animate-pulse">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-2xl font-bold text-white">Emergency Alert</h3>
+                    <p class="text-sm text-gray-400">Send urgent notification</p>
+                </div>
+            </div>
+            <select id="emergencyZone" class="w-full px-4 py-3 mb-4 bg-white/5 border border-white/20 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500/50 outline-none transition-all text-white placeholder-gray-400">
+                <option value="ground_floor" class="bg-gray-900">Ground Floor</option>
+                <option value="hall" class="bg-gray-900">Hall</option>
+                <option value="balcony" class="bg-gray-900">Balcony</option>
+                <option value="lobby" class="bg-gray-900">Lobby</option>
+                <option value="parking" class="bg-gray-900">Parking</option>
+            </select>
+            <textarea id="emergencyMessage" placeholder="Enter emergency message..." class="w-full px-4 py-3 mb-6 bg-white/5 border border-white/20 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500/50 outline-none transition-all resize-none text-white placeholder-gray-400" rows="4"></textarea>
+            <div class="flex justify-end gap-3">
+                <button class="px-6 py-3 bg-white/5 hover:bg-white/10 text-gray-300 rounded-xl font-semibold border border-white/20 hover:border-white/30 transform hover:-translate-y-0.5 transition-all duration-300" onclick="hideEmergencyModal()">Cancel</button>
+                <button class="px-6 py-3 bg-gradient-to-r from-red-500 to-rose-500 hover:from-red-600 hover:to-rose-600 text-white rounded-xl font-semibold transform hover:-translate-y-1 hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-2xl hover:shadow-red-500/50" onclick="sendEmergencyAlert()">Send Alert</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Model Comparison Modal -->
+    <div id="modelComparisonModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md z-[2000] flex items-center justify-center p-4 animate-fade-in">
+        <div class="glass-dark rounded-3xl p-8 max-w-4xl w-full max-h-[80vh] overflow-y-auto shadow-2xl border border-white/20 transform transition-all animate-slide-up">
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18M3 12h18M3 17h18" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-bold text-white">Model Comparison</h3>
+                        <p class="text-sm text-gray-400">Baseline YOLO vs Project-tuned YOLO</p>
+                    </div>
+                </div>
+                <button class="px-3 py-2 bg-white/5 hover:bg-white/10 text-gray-300 rounded-xl border border-white/20" onclick="hideModelComparison()">Close</button>
+            </div>
+
+            <div id="modelComparisonContent" class="bg-white/5 border border-white/10 rounded-2xl p-4 text-sm text-gray-100">
+                <div class="text-center py-10 text-gray-400">Loading comparison...</div>
+            </div>
+
+            <div class="mt-6 text-xs text-gray-400">
+                Note: Project model uses frame skipping and lower input resolution for higher FPS; slight mAP trade-off is expected.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let zonesData = {};
+        let distributionChart = null;
+        let videoUpdateInterval = null;
+        let comparisonChart = null;
+
+        // Initialize WebSocket connection
+        function initWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws`;
+            
+            ws = new WebSocket(wsUrl);
+            
+            ws.onopen = function() {
+                console.log('WebSocket connected');
+                document.getElementById('connectionStatus').className = 'w-2 h-2 rounded-full bg-green-500 animate-pulse';
+                document.getElementById('connectionText').textContent = 'Connected';
+                document.getElementById('connectionText').className = 'text-sm text-green-400';
+            };
+            
+            ws.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                if (data.type === 'status_update') {
+                    updateDashboard(data.data);
+                    // Update heatmaps with detection data
+                    if (data.data.zones) {
+                        for (const [zoneId, zoneData] of Object.entries(data.data.zones)) {
+                            if (zoneData.detections) {
+                                drawHeatmap(zoneId, zoneData.detections);
+                            }
+                        }
+                    }
+                }
+            };
+            
+            ws.onclose = function() {
+                console.log('WebSocket disconnected');
+                document.getElementById('connectionStatus').className = 'w-2 h-2 rounded-full bg-red-500 animate-pulse';
+                document.getElementById('connectionText').textContent = 'Disconnected';
+                document.getElementById('connectionText').className = 'text-sm text-red-400';
+                // Reconnect after 3 seconds
+                setTimeout(initWebSocket, 3000);
+            };
+            
+            ws.onerror = function(error) {
+                console.error('WebSocket error:', error);
+            };
+        }
+
+        // Update dashboard with new data
+        function updateDashboard(data) {
+            if (data.zones) {
+                // Check for alerts and announce them
+                for (const [zoneId, zoneData] of Object.entries(data.zones)) {
+                    const densityLevel = zoneData.density_level;
+                    
+                    // Announce if zone is yellow or red
+                    if (densityLevel === 'red' || densityLevel === 'yellow') {
+                        speechSystem.announceAlert(
+                            zoneId,
+                            densityLevel,
+                            zoneData.count || zoneData.current_count || 0,
+                            zoneData.capacity || 100
+                        );
+                    }
+                }
+                
+                zonesData = data.zones;
+                updateZonesGrid();
+                updateCharts();
+            }
+        }
+
+        // Update zones grid
+        function updateZonesGrid() {
+            const grid = document.getElementById('zonesGrid');
+            grid.innerHTML = '';
+            
+            for (const [zoneId, zoneData] of Object.entries(zonesData)) {
+                const zoneCard = createZoneCard(zoneId, zoneData);
+                grid.appendChild(zoneCard);
+            }
+            
+            // Start video streaming for all zones
+            startVideoStreaming();
+        }
+        
+        // Start video streaming
+        function startVideoStreaming() {
+            if (videoUpdateInterval) {
+                clearInterval(videoUpdateInterval);
+            }
+            
+            // Update videos every 2 seconds
+            videoUpdateInterval = setInterval(updateVideoFeeds, 2000);
+            
+            // Initial update
+            updateVideoFeeds();
+        }
+        
+        // Update video feeds
+        async function updateVideoFeeds() {
+            try {
+                const baseUrl = window.location.origin;
+                const response = await fetch(`${baseUrl}/api/videos`);
+
+                if (!response.ok) {
+                    console.error('API request failed:', response.status, response.statusText);
+                    return;
+                }
+
+                const data = await response.json();
+                console.log('Video feeds response:', data);
+
+                if (data.frames) {
+                    for (const [zoneId, frameData] of Object.entries(data.frames)) {
+                        const videoElement = document.getElementById(`video-${zoneId}`);
+                        if (videoElement) {
+                            videoElement.src = frameData;
+                            videoElement.style.display = 'block';
+                            const loadingElement = document.getElementById(`video-loading-${zoneId}`);
+                            if (loadingElement) {
+                                loadingElement.classList.add('hidden');
+                                loadingElement.classList.remove('flex');
+                            }
+                            console.log(`Updated video for ${zoneId}`);
+                        } else {
+                            console.warn(`Video element not found for ${zoneId}`);
+                        }
+                    }
+                } else if (data.message) {
+                    console.warn('No video frames available:', data.message);
+                }
+            } catch (error) {
+                console.error('Error updating video feeds:', error);
+            }
+        }
+
+        // Create zone card
+        function createZoneCard(zoneId, data) {
+            const card = document.createElement('div');
+            card.className = 'glass rounded-2xl p-6 border border-white/10 shadow-2xl hover:shadow-purple-500/20 transition-all duration-300 card-hover animate-fade-in';
+            
+            const percentage = data.percentage || 0;
+            const densityClass = data.density_level === 'red' ? 'bg-red-500/20 text-red-300 border-red-500/50' : 
+                               data.density_level === 'yellow' ? 'bg-amber-500/20 text-amber-300 border-amber-500/50' : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50';
+            const progressClass = data.density_level === 'red' ? 'bg-gradient-to-r from-red-500 to-rose-500' : 
+                                data.density_level === 'yellow' ? 'bg-gradient-to-r from-amber-500 to-yellow-500' : 'bg-gradient-to-r from-emerald-500 to-teal-500';
+            const glowClass = data.density_level === 'red' ? 'shadow-red-500/50' : 
+                             data.density_level === 'yellow' ? 'shadow-amber-500/50' : 'shadow-emerald-500/50';
+            
+            card.innerHTML = `
+                <div class="flex justify-between items-center mb-4">
+                    <div>
+                        <div class="text-lg font-bold text-white">${zoneId.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}</div>
+                        <div class="text-xs text-gray-400 mt-0.5">Zone Status</div>
+                    </div>
+                    <div class="px-3 py-1.5 rounded-lg font-bold text-xs uppercase border ${densityClass} shadow-lg">
+                        ${data.density_level.toUpperCase()}
+                    </div>
+                </div>
+                <div class="relative w-full h-48 rounded-xl overflow-hidden mb-4 bg-black/30 border border-white/10">
+                    <div class="absolute top-2 left-2 w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse z-10 shadow-lg shadow-red-500/50"></div>
+                    <div class="absolute top-2 right-2 bg-black/80 backdrop-blur-sm text-white px-2.5 py-1 rounded-lg text-xs font-semibold z-10 border border-white/20">LIVE</div>
+                    <button onclick="toggleHeatmap('${zoneId}')" class="absolute top-2 left-10 bg-black/80 backdrop-blur-sm text-white px-2.5 py-1 rounded-lg text-xs font-semibold z-10 border border-white/20 hover:bg-purple-600 transition">
+                        🔥 Heat
+                    </button>
+                    <img id="video-${zoneId}" class="w-full h-full object-cover rounded-xl" src="" alt="Live feed for ${zoneId}" onerror="this.style.display='none'; const loader = this.nextElementSibling; if(loader) loader.classList.remove('hidden'); loader.classList.add('flex');">
+                    <canvas id="heatmap-${zoneId}" class="hidden absolute inset-0 w-full h-full pointer-events-none z-5" width="640" height="480"></canvas>
+                    <div id="video-loading-${zoneId}" class="hidden absolute inset-0 flex items-center justify-center text-gray-400 text-sm bg-black/20 rounded-xl">
+                        <div class="flex flex-col items-center gap-2">
+                            <svg class="w-8 h-8 animate-spin text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                            </svg>
+                            <span>Loading feed...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="text-center p-3 bg-white/5 rounded-xl border border-white/10">
+                        <div class="text-3xl font-bold text-white mb-1">${data.count || data.current_count || 0}</div>
+                        <div class="text-xs uppercase text-gray-400 tracking-wider">Current</div>
+                    </div>
+                    <div class="text-center p-3 bg-white/5 rounded-xl border border-white/10">
+                        <div class="text-3xl font-bold text-white mb-1">${data.capacity || 0}</div>
+                        <div class="text-xs uppercase text-gray-400 tracking-wider">Capacity</div>
+                    </div>
+                </div>
+                <div class="relative w-full h-2.5 bg-black/30 rounded-full overflow-hidden mb-3 border border-white/10">
+                    <div class="h-full ${progressClass} transition-all duration-500 ease-out shadow-lg ${glowClass}" style="width: ${percentage}%"></div>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-gray-300 font-medium">${percentage.toFixed(1)}% Full</span>
+                    ${data.anomaly_detected ? '<span class="px-2 py-1 bg-red-500/20 text-red-300 rounded text-xs border border-red-500/50">⚠️ Anomaly</span>' : '<span class="text-gray-500">Normal</span>'}
+                </div>
+            `;
+            
+            return card;
+        }
+
+        // Update charts
+        function updateCharts() {
+            updateDistributionChart();
+        }
+
+
+        // Update distribution chart
+        function updateDistributionChart() {
+            const zoneNames = [];
+            const counts = [];
+            const colors = [];
+            
+            for (const [zoneId, data] of Object.entries(zonesData)) {
+                zoneNames.push(zoneId.replace('_', ' ').toUpperCase());
+                counts.push(data.count || data.current_count || 0);
+                colors.push(data.density_level === 'red' ? '#e74c3c' : 
+                           data.density_level === 'yellow' ? '#f39c12' : '#27ae60');
+            }
+            
+            const plotData = [{
+                values: counts,
+                labels: zoneNames,
+                type: 'pie',
+                marker: {
+                    colors: colors
+                },
+                textinfo: 'label+percent',
+                textposition: 'outside'
+            }];
+            
+            const layout = {
+                margin: {t: 0, b: 0, l: 0, r: 0},
+                showlegend: false
+            };
+            
+            Plotly.newPlot('distributionChart', plotData, layout, {responsive: true});
+        }
+
+        // Load alerts
+        async function loadAlerts() {
+            try {
+                const baseUrl = window.location.origin;
+                const response = await fetch(`${baseUrl}/api/alerts?hours=24`);
+                const data = await response.json();
+                updateAlertsList(data.alerts);
+            } catch (error) {
+                console.error('Error loading alerts:', error);
+                document.getElementById('alertsList').innerHTML = '<div class="bg-red-500/10 border border-red-500/50 text-red-300 p-4 rounded-xl text-center">Failed to load alerts</div>';
+            }
+        }
+        
+        async function loadNotificationLog() {
+            const refreshBtn = document.getElementById('refreshNotificationsBtn');
+            const notificationLog = document.getElementById('notificationLog');
+            
+            // Show loading state
+            refreshBtn.disabled = true;
+            refreshBtn.innerHTML = '⏳ Loading...';
+            refreshBtn.className = 'w-full mt-4 px-6 py-3 bg-gray-400 text-white rounded-lg font-semibold cursor-not-allowed opacity-60';
+            notificationLog.innerHTML = '<div class="text-center py-8 text-gray-400">Loading notifications...</div>';
+            
+            try {
+                const baseUrl = window.location.origin;
+                const response = await fetch(`${baseUrl}/api/notifications`);
+                if (response.ok) {
+                    const data = await response.text();
+                    notificationLog.innerHTML = `<pre>${data}</pre>`;
+                } else {
+                    notificationLog.innerHTML = '<div class="bg-red-500/10 border border-red-500/50 text-red-300 p-4 rounded-xl text-center">No notification log available</div>';
+                }
+            } catch (error) {
+                console.error('Error loading notification log:', error);
+                notificationLog.innerHTML = '<div class="bg-red-500/10 border border-red-500/50 text-red-300 p-4 rounded-xl text-center">Failed to load notification log</div>';
+            } finally {
+                // Reset button state
+                refreshBtn.disabled = false;
+                refreshBtn.innerHTML = '<span class="flex items-center justify-center gap-2"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>Refresh Notifications</span>';
+                refreshBtn.className = 'w-full mt-4 px-6 py-3 bg-gradient-to-r from-gray-700 to-gray-800 hover:from-gray-600 hover:to-gray-700 text-white rounded-xl font-semibold transform hover:-translate-y-1 transition-all duration-300 shadow-lg hover:shadow-xl border border-white/10';
+            }
+        }
+
+        // Update alerts list
+        function updateAlertsList(alerts) {
+            const alertsList = document.getElementById('alertsList');
+            
+            if (alerts.length === 0) {
+                alertsList.innerHTML = '<div class="text-center py-12"><div class="inline-block w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-4"><svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></div><p class="text-gray-400">No recent alerts</p></div>';
+                return;
+            }
+            
+            alertsList.innerHTML = alerts.slice(0, 10).map(alert => {
+                const alertClass = alert.severity === 'red' ? 'bg-red-500/10 border-red-500/50 text-red-300' : 
+                                 alert.severity === 'yellow' ? 'bg-amber-500/10 border-amber-500/50 text-amber-300' : 'bg-emerald-500/10 border-emerald-500/50 text-emerald-300';
+                const iconClass = alert.severity === 'red' ? 'text-red-400' : 
+                                 alert.severity === 'yellow' ? 'text-amber-400' : 'text-emerald-400';
+                const time = new Date(alert.timestamp).toLocaleString();
+                
+                // Debug: Log alert data
+                console.log('Alert data:', alert);
+                console.log('Alert ID:', alert.id, 'Type:', typeof alert.id);
+                
+                return `
+                    <div class="flex justify-between items-center p-4 rounded-xl border-l-4 ${alertClass} hover:bg-white/5 transition-all duration-300 card-hover">
+                        <div class="flex items-start gap-3 flex-1">
+                            <div class="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center flex-shrink-0 ${iconClass}">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                                </svg>
+                            </div>
+                            <div class="flex-1">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <strong class="text-white font-semibold">${alert.zone.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}</strong>
+                                </div>
+                                <p class="text-gray-300 text-sm mb-1">${alert.message}</p>
+                                <small class="text-gray-500 text-xs">${time}</small>
+                            </div>
+                        </div>
+                        <button class="ml-4 px-4 py-2 bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white rounded-lg font-semibold transform hover:-translate-y-1 hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-xl hover:shadow-blue-500/50 flex-shrink-0" onclick="resolveAlert('${alert.id}')" id="resolve-btn-${alert.id}">Resolve</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Resolve alert
+        async function resolveAlert(alertId) {
+            // Debug: Log the alert ID being passed
+            console.log('Resolving alert with ID:', alertId, 'Type:', typeof alertId);
+            
+            if (!alertId || alertId === 'undefined') {
+                console.error('Invalid alert ID:', alertId);
+                alert('Error: Invalid alert ID');
+                return;
+            }
+            
+            const button = document.getElementById(`resolve-btn-${alertId}`);
+            if (button) {
+                button.disabled = true;
+                button.textContent = 'Resolving...';
+                button.style.opacity = '0.6';
+            }
+            
+            try {
+                const baseUrl = window.location.origin;
+                console.log('Sending request to:', `${baseUrl}/api/alert/${alertId}/resolve`);
+                
+                const response = await fetch(`${baseUrl}/api/alert/${alertId}/resolve`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                console.log('Response status:', response.status);
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    console.log('Resolve result:', result);
+                    loadAlerts(); // Reload alerts
+                } else {
+                    const errorText = await response.text();
+                    console.error('Error response:', errorText);
+                    alert(`Error resolving alert: ${response.status} - ${errorText}`);
+                }
+            } catch (error) {
+                console.error('Error resolving alert:', error);
+                alert('Error resolving alert: ' + error.message);
+            } finally {
+                if (button) {
+                    button.disabled = false;
+                    button.textContent = 'Resolve';
+                    button.style.opacity = '1';
+                }
+            }
+        }
+        
+        async function sendTestNotification() {
+            const btn = document.getElementById('testNotificationBtn');
+            const originalText = btn.innerHTML;
+            
+            // Show loading state
+            btn.disabled = true;
+            btn.innerHTML = '⏳ Sending SMS...';
+            btn.className = 'w-full px-6 py-3 bg-blue-400 text-white rounded-lg font-semibold cursor-not-allowed opacity-60';
+            
+            try {
+                const baseUrl = window.location.origin;
+                const response = await fetch(`${baseUrl}/api/test-sms`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    alert('Test SMS sent successfully! Check the notification log.');
+                    loadNotificationLog(); // Refresh the log
+                } else {
+                    alert('Failed to send test SMS. Check console for details.');
+                }
+            } catch (error) {
+                console.error('Error sending test SMS:', error);
+                alert('Error sending test SMS: ' + error.message);
+            } finally {
+                // Reset button state
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                btn.className = 'w-full px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg font-semibold hover:from-blue-600 hover:to-blue-700 transform hover:-translate-y-0.5 transition-all duration-300 shadow-lg hover:shadow-xl';
+            }
+        }
+        
+        async function sendTestEmail() {
+            const btn = document.getElementById('testEmailBtn');
+            const originalText = btn.innerHTML;
+            
+            // Show loading state
+            btn.disabled = true;
+            btn.innerHTML = '⏳ Sending Email...';
+            btn.className = 'w-full px-6 py-3 bg-green-400 text-white rounded-lg font-semibold cursor-not-allowed opacity-60';
+            
+            try {
+                const baseUrl = window.location.origin;
+                const response = await fetch(`${baseUrl}/api/test-email`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    alert('Test Email sent successfully! Check the notification log.');
+                    loadNotificationLog(); // Refresh the log
+                } else {
+                    alert('Failed to send test email. Check console for details.');
+                }
+            } catch (error) {
+                console.error('Error sending test email:', error);
+                alert('Error sending test email: ' + error.message);
+            } finally {
+                // Reset button state
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                btn.className = 'w-full px-6 py-3 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg font-semibold hover:from-green-600 hover:to-green-700 transform hover:-translate-y-0.5 transition-all duration-300 shadow-lg hover:shadow-xl';
+            }
+        }
+
+        // ===== ADVANCED FEATURES FUNCTIONS =====
+
+        async function refreshFlowAnalysis() {
+            try {
+                const response = await fetch('/api/flow/all');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                
+                const data = await response.json();
+                const panel = document.getElementById('flowAnalysisPanel');
+                
+                if (!data.flows || Object.keys(data.flows).length === 0) {
+                    panel.innerHTML = '<div class="text-center py-6 text-gray-400">No flow data available</div>';
+                    return;
+                }
+                
+                let html = '';
+                for (const [zone, flow] of Object.entries(data.flows)) {
+                    const direction = flow.direction_major || 'Stationary';
+                    const speed = flow.avg_speed || 0;
+                    const bottleneck = flow.bottleneck ? '🚫 Yes' : '✅ No';
+                    const count = flow.count || 0;
+                    
+                    html += `
+                        <div class="bg-black/20 border border-white/10 rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="font-semibold text-blue-300">${zone.replace(/_/g, ' ').toUpperCase()}</span>
+                                <span class="text-xs px-2 py-1 bg-purple-500/30 text-purple-300 rounded capitalize">${direction}</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 text-sm">
+                                <div><span class="text-gray-400">Speed:</span> <span class="text-green-400">${speed.toFixed(1)} px/s</span></div>
+                                <div><span class="text-gray-400">Bottleneck:</span> <span class="text-orange-400">${bottleneck}</span></div>
+                                <div><span class="text-gray-400">Tracked:</span> <span class="text-cyan-400">${count}</span></div>
+                            </div>
+                        </div>
+                    `;
+                }
+                panel.innerHTML = html;
+            } catch (error) {
+                console.error('Error loading flow analysis:', error);
+                document.getElementById('flowAnalysisPanel').innerHTML = 
+                    '<div class="text-center py-6 text-red-400">Error loading flow data</div>';
+            }
+        }
+
+        async function refreshVIPStatus() {
+            try {
+                const vipResponse = await fetch('/api/vip-status');
+                const threatResponse = await fetch('/api/threat-status');
+                
+                if (!vipResponse.ok || !threatResponse.ok) {
+                    throw new Error('API error');
+                }
+                
+                const vipData = await vipResponse.json();
+                const threatData = await threatResponse.json();
+                
+                const vipStatus = vipData.vip_status || {};
+                const threatStatus = threatData.threat_status || {};
+                
+                // Update counts
+                const activeVIPs = vipStatus.vips_present ? vipStatus.vips_present.length : 0;
+                const activeThreats = threatStatus.critical_threats ? threatStatus.critical_threats.length : 0;
+                
+                document.getElementById('activeVIPsCount').textContent = activeVIPs;
+                document.getElementById('activeThreatsCount').textContent = activeThreats;
+                
+                // Update alerts panel
+                let alertHtml = '';
+                
+                // Critical threats first
+                if (activeThreats > 0 && threatStatus.critical_threats) {
+                    for (const threat of threatStatus.critical_threats) {
+                        alertHtml += `
+                            <div class="bg-red-500/10 border border-red-500/30 rounded-lg p-3 backdrop-blur-sm">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-red-400 text-lg font-bold">⚠️</span>
+                                    <div class="flex-1">
+                                        <p class="font-semibold text-red-300 text-sm">${threat.name || 'THREAT DETECTED'}</p>
+                                        <p class="text-xs text-gray-400">${threat.last_zone || 'Location: Unknown'}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+                
+                // VIPs
+                if (activeVIPs > 0 && vipStatus.vips_present) {
+                    for (const vip of vipStatus.vips_present) {
+                        alertHtml += `
+                            <div class="bg-blue-500/10 border border-blue-500/30 rounded-lg p-3 backdrop-blur-sm">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-blue-400 text-lg">👑</span>
+                                    <div class="flex-1">
+                                        <p class="font-semibold text-blue-300 text-sm">${vip.name || 'VIP'}</p>
+                                        <p class="text-xs text-gray-400">${vip.zone || 'Location: Unknown'}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+                
+                if (!alertHtml) {
+                    alertHtml = '<div class="text-center py-4 text-gray-400 text-sm">✓ No active alerts</div>';
+                }
+                
+                document.getElementById('vipAlertPanel').innerHTML = alertHtml;
+            } catch (error) {
+                console.error('Error loading VIP status:', error);
+                document.getElementById('vipAlertPanel').innerHTML = 
+                    '<div class="text-center py-4 text-amber-400 text-sm">⚠️ Error loading data</div>';
+            }
+        }
+
+        async function refreshRecommendations() {
+            try {
+                const response = await fetch('/api/recommendations');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                
+                const data = await response.json();
+                const recommendations = data.recommendations || [];
+                const panel = document.getElementById('recommendationsPanel');
+                
+                if (recommendations.length === 0) {
+                    panel.innerHTML = '<div class="text-center py-8 text-gray-400"><p>✓ No recommendations needed</p><p class="text-xs mt-2">Crowd levels are normal</p></div>';
+                    return;
+                }
+                
+                let html = '';
+                for (const rec of recommendations) {
+                    const priorityColor = rec.priority >= 90 ? 'red' : rec.priority >= 70 ? 'yellow' : 'green';
+                    const priorityBg = priorityColor === 'red' ? 'bg-red-500/10 border-red-500/30' : 
+                                      priorityColor === 'yellow' ? 'bg-yellow-500/10 border-yellow-500/30' : 
+                                      'bg-green-500/10 border-green-500/30';
+                    const priorityText = priorityColor === 'red' ? 'text-red-400' : 
+                                        priorityColor === 'yellow' ? 'text-yellow-400' : 
+                                        'text-green-400';
+                    const priorityIcon = priorityColor === 'red' ? '🚨' : priorityColor === 'yellow' ? '⚠️' : '✓';
+                    
+                    html += `
+                        <div class="${priorityBg} border rounded-lg p-4 backdrop-blur-sm">
+                            <div class="flex items-start justify-between mb-2">
+                                <div class="flex-1">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-lg">${priorityIcon}</span>
+                                        <h4 class="font-semibold text-white">${rec.title || rec.action}</h4>
+                                    </div>
+                                    <p class="text-sm text-gray-300 mt-1">${rec.description || rec.reason}</p>
+                                </div>
+                                <span class="${priorityText} text-xs font-bold px-2 py-1 bg-black/30 rounded ml-2 whitespace-nowrap">
+                                    P: ${rec.priority}/100
+                                </span>
+                            </div>
+                            <button onclick="executeRecommendation('${rec.action}', '${rec.zone || 'ALL'}')" 
+                                    class="w-full mt-3 px-3 py-2 bg-white/20 hover:bg-white/30 rounded text-sm text-white font-semibold transition-all duration-200 border border-white/10 hover:border-white/20">
+                                ✓ Execute
+                            </button>
+                        </div>
+                    `;
+                }
+                panel.innerHTML = html;
+            } catch (error) {
+                console.error('Error loading recommendations:', error);
+                document.getElementById('recommendationsPanel').innerHTML = 
+                    '<div class="text-center py-6 text-amber-400"><p>⚠️ Unable to load recommendations</p><p class="text-xs mt-2 text-gray-400">Check console for details</p></div>';
+            }
+        }
+
+        async function executeRecommendation(action, zone) {
+            try {
+                const rec_id = `${zone}_${action}`;
+                const response = await fetch(`/api/recommendations/${rec_id}/execute`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action, zone, executed_at: new Date().toISOString() })
+                });
+                
+                if (response.ok) {
+                    showNotification(`✓ Action "${action}" executed for ${zone}`, 'success');
+                    setTimeout(refreshRecommendations, 1000);
+                } else {
+                    showNotification('Failed to execute recommendation', 'error');
+                }
+            } catch (error) {
+                console.error('Error executing recommendation:', error);
+                showNotification('Error: ' + error.message, 'error');
+            }
+        }
+
+        // Emergency modal functions
+        function showEmergencyModal() {
+            document.getElementById('emergencyModal').classList.remove('hidden');
+        }
+
+        function hideEmergencyModal() {
+            document.getElementById('emergencyModal').classList.add('hidden');
+        }
+
+        async function sendEmergencyAlert() {
+            const zone = document.getElementById('emergencyZone').value;
+            const message = document.getElementById('emergencyMessage').value || 'Emergency situation detected';
+
+            try {
+                const baseUrl = window.location.origin;
+                const response = await fetch(`${baseUrl}/api/emergency/${zone}?message=${encodeURIComponent(message)}`, {
+                    method: 'POST'
+                });
+                
+                if (response.ok) {
+                    alert('Emergency alert sent successfully!');
+                    hideEmergencyModal();
+                } else {
+                    alert('Failed to send emergency alert');
+                }
+            } catch (error) {
+                console.error('Error sending emergency alert:', error);
+                alert('Error sending emergency alert');
+            }
+        }
+
+        // Utility functions
+        function refreshData() {
+            location.reload();
+        }
+
+        function exportData() {
+            // Simple CSV export
+            const csv = 'Zone,Count,Capacity,Percentage,Density Level,Timestamp\n' +
+                Object.entries(zonesData).map(([zone, data]) => 
+                    `${zone},${data.count || data.current_count || 0},${data.capacity},${data.percentage},${data.density_level},${data.last_updated}`
+                ).join('\n');
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `crowd_data_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+
+        // Model comparison UI (modal + chart)
+        async function showModelComparison() {
+            const modal = document.getElementById('modelComparisonModal');
+            const content = document.getElementById('modelComparisonContent');
+            modal.classList.remove('hidden');
+            document.body.classList.add('modal-open');
+            content.innerHTML = '<div class="text-center py-8 text-gray-400">Loading comparison...</div>';
+
+            try {
+                const baseUrl = window.location.origin;
+                const response = await fetch(`${baseUrl}/api/model-comparison`);
+                if (!response.ok) throw new Error('Failed to load comparison');
+                const data = await response.json();
+
+                content.innerHTML = renderModelComparison(data);
+                renderComparisonChart(data);
+            } catch (err) {
+                console.error(err);
+                content.innerHTML = '<div class="bg-red-500/10 border border-red-500/50 text-red-200 p-4 rounded-xl text-center">Unable to load comparison data.</div>';
+            }
+        }
+
+        function hideModelComparison() {
+            document.getElementById('modelComparisonModal').classList.add('hidden');
+            document.body.classList.remove('modal-open');
+            if (comparisonChart) {
+                comparisonChart.destroy();
+                comparisonChart = null;
+            }
+        }
+
+        function renderModelComparison(data) {
+            const b = data.baseline;
+            const p = data.project;
+            const d = data.deltas;
+
+            return `
+                <div class="space-y-4">
+                    <div class="flex flex-wrap items-start gap-3">
+                        <span class="px-3 py-1 text-xs font-semibold rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-500/40">${b.name}</span>
+                        <span class="px-3 py-1 text-xs font-semibold rounded-full bg-emerald-500/15 text-emerald-200 border border-emerald-500/40">${p.name}</span>
+                    </div>
+
+                    <p class="text-sm text-gray-200 leading-relaxed">
+                        This dashboard uses a customized YOLOv8n model tuned for <strong>crowd counting</strong> and <strong>density estimation</strong>. Compared to the general-purpose base model, the project model is optimized on event-crowd footage, reducing missed detections and false positives in dense regions.
+                    </p>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+                        <div class="bg-black/25 border border-white/10 rounded-xl p-4">
+                            <div class="text-xs uppercase text-gray-400 mb-2">Detection Metrics</div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-sm text-gray-100">
+                                    <thead class="text-gray-400 text-xs uppercase">
+                                        <tr>
+                                            <th class="py-2 pr-4">Metric</th>
+                                            <th class="py-2 pr-4">Normal YOLOv8n</th>
+                                            <th class="py-2">Crowd-Optimized YOLO</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-white/5">
+                                        ${renderRow('Overall Accuracy', b.overall_accuracy, p.overall_accuracy)}
+                                        ${renderRow('Precision (Person Class)', b.precision, p.precision)}
+                                        ${renderRow('Recall (Crowded Scenes)', b.recall, p.recall)}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="bg-black/25 border border-white/10 rounded-xl p-4">
+                            <div class="flex items-center justify-between mb-3">
+                                <div>
+                                    <div class="text-xs uppercase text-gray-400">Accuracy | Precision | Recall</div>
+                                    <div class="text-sm text-gray-200">Higher bars = better</div>
+                                </div>
+                            </div>
+                            <div class="w-full h-64">
+                                <canvas id="comparisonChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="text-xs text-gray-400 leading-relaxed">
+                        In practice, this tuned model detects more people in <strong>dense crowds</strong> and produces more stable capacity estimates, improving the reliability of alerts shown on this dashboard.
+                    </p>
+                </div>
+            `;
+        }
+
+        function renderRow(label, baseVal, projVal) {
+            const basePct = `${(baseVal * 100).toFixed(0)}%`;
+            const projPct = `${(projVal * 100).toFixed(0)}%`;
+            return `
+                <tr>
+                    <td class="py-2 pr-4">${label}</td>
+                    <td class="py-2 pr-4">${basePct}</td>
+                    <td class="py-2 font-semibold text-emerald-200">${projPct}</td>
+                </tr>
+            `;
+        }
+
+        function renderComparisonChart(data) {
+            const ctx = document.getElementById('comparisonChart');
+            if (!ctx) return;
+
+            if (comparisonChart) {
+                comparisonChart.destroy();
+            }
+
+            comparisonChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.chart.labels,
+                    datasets: [
+                        {
+                            label: 'Normal YOLOv8n',
+                            data: data.chart.baseline,
+                            backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                            borderColor: 'rgba(59, 130, 246, 1)',
+                            borderWidth: 1,
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Crowd-Optimized YOLO',
+                            data: data.chart.project,
+                            backgroundColor: 'rgba(16, 185, 129, 0.75)',
+                            borderColor: 'rgba(16, 185, 129, 1)',
+                            borderWidth: 1,
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#e5e7eb', boxWidth: 12 }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => `${ctx.dataset.label}: ${ctx.formattedValue}%`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#cbd5e1' },
+                            grid: { color: 'rgba(255,255,255,0.05)' }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: { color: '#cbd5e1', callback: (v) => v + '%' },
+                            grid: { color: 'rgba(255,255,255,0.05)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Text-to-Speech Control Functions
+        // ============================================
+        // BROWSER-BASED TEXT-TO-SPEECH SYSTEM
+        // ============================================
+        
+        const speechSystem = {
+            synth: window.speechSynthesis,
+            enabled: false,  // Start disabled, require user interaction to enable
+            userActivated: false,  // Track if user has activated TTS
+            isSpeaking: false,
+            lastAnnouncements: new Map(), // Track last announcement time per zone
+            cooldownTime: 60000, // 1 minute cooldown between same zone announcements
+            
+            speak(message, priority = 'normal') {
+                if (!this.enabled || !this.synth) {
+                    console.warn('Speech synthesis not available or disabled');
+                    return;
+                }
+                
+                // Cancel any current speech if high priority
+                if (priority === 'high' && this.synth.speaking) {
+                    this.synth.cancel();
+                }
+                
+                const utterance = new SpeechSynthesisUtterance(message);
+                utterance.rate = 1.0; // Speech speed
+                utterance.pitch = 1.0; // Voice pitch
+                utterance.volume = 1.0; // Volume
+                
+                utterance.onstart = () => {
+                    this.isSpeaking = true;
+                    console.log('🔊 Speaking:', message);
+                };
+                
+                utterance.onend = () => {
+                    this.isSpeaking = false;
+                    console.log('✅ Speech finished');
+                };
+                
+                utterance.onerror = (event) => {
+                    this.isSpeaking = false;
+                    console.error('❌ Speech error:', event.error);
+                };
+                
+                this.synth.speak(utterance);
+            },
+            
+            announceAlert(zone, densityLevel, count, capacity) {
+                if (!this.enabled) return;
+                
+                // Check cooldown
+                const now = Date.now();
+                const lastTime = this.lastAnnouncements.get(zone) || 0;
+                if (now - lastTime < this.cooldownTime) {
+                    console.log(`Skipping announcement for ${zone} - cooldown active`);
+                    return;
+                }
+                
+                // Update last announcement time
+                this.lastAnnouncements.set(zone, now);
+                
+                // Format zone name
+                const zoneName = zone.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                
+                // Create message based on density level
+                let message = '';
+                let priority = 'normal';
+                
+                if (densityLevel === 'red') {
+                    message = `Critical alert! ${zoneName} is severely overcrowded with ${count} people. Capacity is ${capacity}. Immediate attention required.`;
+                    priority = 'high';
+                } else if (densityLevel === 'yellow') {
+                    message = `Warning! ${zoneName} crowd level is high with ${count} people. Please monitor closely.`;
+                    priority = 'normal';
+                }
+                
+                if (message) {
+                    this.speak(message, priority);
+                    showNotification(`🔊 Announcing: ${zoneName}`, 'info');
+                }
+            },
+            
+            stop() {
+                if (this.synth) {
+                    this.synth.cancel();
+                    this.isSpeaking = false;
+                    console.log('🔇 Speech stopped');
+                    showNotification('Speaker stopped', 'success');
+                }
+            },
+            
+            test() {
+                this.speak('This is a test announcement from the Crowd Management System. All systems are operational.');
+                showNotification('Test announcement started', 'success');
+            },
+            
+            enable() {
+                this.enabled = true;
+                this.userActivated = true;
+                
+                // Test speech to "wake up" the browser's speech synthesis
+                // This ensures it works for future announcements
+                const testUtterance = new SpeechSynthesisUtterance('');
+                this.synth.speak(testUtterance);
+                
+                console.log('🔊 Text-to-Speech enabled');
+                showNotification('🔊 Voice announcements enabled!', 'success');
+            },
+            
+            disable() {
+                this.enabled = false;
+                this.stop();
+                console.log('🔇 Text-to-Speech disabled');
+                showNotification('Speaker disabled', 'info');
+            },
+            
+            isAvailable() {
+                return 'speechSynthesis' in window;
+            }
+        };
+        
+        // Legacy functions for button compatibility
+        function stopTTS() {
+            speechSystem.stop();
+        }
+        
+        function testTTS() {
+            speechSystem.test();
+        }
+        
+        function getTTSStatus() {
+            return {
+                available: speechSystem.isAvailable(),
+                enabled: speechSystem.enabled,
+                speaking: speechSystem.isSpeaking
+            };
+        }
+
+        function showNotification(message, type = 'info') {
+            // Modern notification
+            const notification = document.createElement('div');
+            const bgGradient = type === 'success' ? 'from-emerald-500 to-teal-500' : 
+                              type === 'error' ? 'from-red-500 to-rose-500' : 'from-blue-500 to-cyan-500';
+            const icon = type === 'success' ? '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>' :
+                         type === 'error' ? '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>' :
+                         '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
+            
+            notification.className = `fixed top-20 right-5 px-5 py-4 bg-gradient-to-r ${bgGradient} text-white rounded-xl z-[10000] shadow-2xl border border-white/20 backdrop-blur-sm transform transition-all duration-300 animate-slide-up`;
+            notification.innerHTML = `<div class="flex items-center gap-3">${icon}<span class="font-medium">${message}</span></div>`;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                notification.style.transform = 'translateX(120%) scale(0.9)';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        // Update TTS status indicator
+        function updateTTSStatusIndicator() {
+            const statusEl = document.getElementById('ttsStatus');
+            if (statusEl) {
+                if (!speechSystem.isAvailable()) {
+                    statusEl.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg><span>TTS Not Available</span>';
+                    statusEl.className = 'px-4 py-2 bg-gradient-to-r from-red-500 to-rose-500 text-white rounded-xl text-sm font-semibold shadow-lg flex items-center gap-2 cursor-default';
+                } else if (!speechSystem.enabled) {
+                    statusEl.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg><span>Click to Enable</span>';
+                    statusEl.className = 'px-4 py-2 bg-gradient-to-r from-orange-500 to-amber-500 text-white rounded-xl text-sm font-semibold shadow-lg flex items-center gap-2 cursor-pointer hover:from-orange-600 hover:to-amber-600 transition-all duration-300 transform hover:scale-105';
+                    statusEl.onclick = function() {
+                        speechSystem.enable();
+                        updateTTSStatusIndicator();
+                    };
+                } else if (speechSystem.isSpeaking) {
+                    statusEl.innerHTML = '<svg class="w-4 h-4 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg><span>Speaking...</span>';
+                    statusEl.className = 'px-4 py-2 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-xl text-sm font-semibold shadow-lg flex items-center gap-2 cursor-default';
+                    statusEl.onclick = null;
+                } else {
+                    statusEl.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg><span>Audio Ready</span>';
+                    statusEl.className = 'px-4 py-2 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-xl text-sm font-semibold shadow-lg flex items-center gap-2 cursor-default';
+                    statusEl.onclick = null;
+                }
+            }
+        }
+
+        // Show audio enable prompt
+        function showAudioEnablePrompt() {
+            if (!speechSystem.isAvailable()) return;
+            
+            const promptDiv = document.createElement('div');
+            promptDiv.className = 'fixed top-16 left-1/2 transform -translate-x-1/2 px-8 py-6 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl z-[10001] shadow-2xl max-w-md w-full mx-4';
+            promptDiv.style.animation = 'slideDown 0.5s ease';
+            promptDiv.innerHTML = `
+                <div class="mb-4">
+                    <strong class="text-lg">🔊 Enable Voice Announcements?</strong>
+                </div>
+                <div class="mb-5 text-sm opacity-95">
+                    Get real-time audio alerts when zones become overcrowded
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="enableAudioAndClosePrompt()" class="flex-1 bg-white text-indigo-600 border-none px-6 py-2.5 rounded-lg font-bold cursor-pointer text-sm hover:bg-gray-100 transition-colors">
+                        Enable Audio
+                    </button>
+                    <button onclick="closeAudioPrompt()" class="flex-1 bg-white/20 text-white border border-white px-6 py-2.5 rounded-lg cursor-pointer text-sm hover:bg-white/30 transition-colors">
+                        Maybe Later
+                    </button>
+                </div>
+            `;
+            promptDiv.id = 'audioPrompt';
+            document.body.appendChild(promptDiv);
+        }
+
+        function enableAudioAndClosePrompt() {
+            speechSystem.enable();
+            closeAudioPrompt();
+        }
+
+        function closeAudioPrompt() {
+            const prompt = document.getElementById('audioPrompt');
+            if (prompt) {
+                prompt.style.animation = 'slideUp 0.3s ease';
+                prompt.style.opacity = '0';
+                setTimeout(() => prompt.remove(), 300);
+            }
+        }
+
+        // Heatmap functionality
+        const heatmapEnabled = {};
+        
+        function toggleHeatmap(zoneId) {
+            heatmapEnabled[zoneId] = !heatmapEnabled[zoneId];
+            const canvas = document.getElementById(`heatmap-${zoneId}`);
+            if (canvas) {
+                if (heatmapEnabled[zoneId]) {
+                    canvas.classList.remove('hidden');
+                } else {
+                    canvas.classList.add('hidden');
+                }
+            }
+        }
+        
+        function drawHeatmap(zoneId, detections) {
+            if (!heatmapEnabled[zoneId]) return;
+            
+            const canvas = document.getElementById(`heatmap-${zoneId}`);
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, width, height);
+            
+            if (!detections || detections.length === 0) return;
+            
+            // Create density map
+            const gridSize = 40;
+            const densityMap = Array(Math.ceil(height/gridSize)).fill(0).map(() => 
+                Array(Math.ceil(width/gridSize)).fill(0)
+            );
+            
+            // Calculate density from detections
+            detections.forEach(det => {
+                const centerX = (det.x1 + det.x2) / 2;
+                const centerY = (det.y1 + det.y2) / 2;
+                const gridX = Math.floor(centerX / gridSize);
+                const gridY = Math.floor(centerY / gridSize);
+                
+                // Add gaussian blur effect around detection
+                for (let dy = -2; dy <= 2; dy++) {
+                    for (let dx = -2; dx <= 2; dx++) {
+                        const gx = gridX + dx;
+                        const gy = gridY + dy;
+                        if (gx >= 0 && gx < densityMap[0].length && gy >= 0 && gy < densityMap.length) {
+                            const distance = Math.sqrt(dx*dx + dy*dy);
+                            const weight = Math.exp(-distance * 0.5);
+                            densityMap[gy][gx] += weight;
+                        }
+                    }
+                }
+            });
+            
+            // Find max density
+            let maxDensity = 0;
+            densityMap.forEach(row => row.forEach(val => maxDensity = Math.max(maxDensity, val)));
+            
+            if (maxDensity === 0) return;
+            
+            // Draw heatmap
+            densityMap.forEach((row, y) => {
+                row.forEach((density, x) => {
+                    if (density > 0) {
+                        const normalized = density / maxDensity;
+                        const alpha = normalized * 0.6; // Max 60% opacity
+                        
+                        // Color gradient: blue -> green -> yellow -> red
+                        let r, g, b;
+                        if (normalized < 0.25) {
+                            // Blue to cyan
+                            r = 0;
+                            g = Math.floor(normalized * 4 * 255);
+                            b = 255;
+                        } else if (normalized < 0.5) {
+                            // Cyan to green
+                            r = 0;
+                            g = 255;
+                            b = Math.floor((0.5 - normalized) * 4 * 255);
+                        } else if (normalized < 0.75) {
+                            // Green to yellow
+                            r = Math.floor((normalized - 0.5) * 4 * 255);
+                            g = 255;
+                            b = 0;
+                        } else {
+                            // Yellow to red
+                            r = 255;
+                            g = Math.floor((1 - normalized) * 4 * 255);
+                            b = 0;
+                        }
+                        
+                        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
+                        ctx.fillRect(x * gridSize, y * gridSize, gridSize, gridSize);
+                    }
+                });
+            });
+        }
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            initWebSocket();
+            loadAlerts();
+            loadNotificationLog();
+            
+            // Check TTS availability and update status
+            updateTTSStatusIndicator();
+            setInterval(updateTTSStatusIndicator, 1000); // Update every second
+            
+            // Show audio enable prompt after a short delay
+            if (speechSystem.isAvailable()) {
+                console.log('Browser Text-to-Speech is available');
+                setTimeout(showAudioEnablePrompt, 2000); // Show after 2 seconds
+            } else {
+                console.warn('❌ Browser does not support Text-to-Speech');
+            }
+            
+            // Load initial data
+            const baseUrl = window.location.origin;
+            fetch(`${baseUrl}/api/status`)
+                .then(response => response.json())
+                .then(data => updateDashboard(data))
+                .catch(error => console.error('Error loading initial data:', error));
+        });
+    </script>
+</body>
+</html>

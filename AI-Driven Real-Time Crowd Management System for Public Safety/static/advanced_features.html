@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Advanced Features - Crowd Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .glass-dark {
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .card-hover {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .card-hover:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 text-gray-100 font-sans relative overflow-x-hidden">
+    <!-- Animated background elements -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none">
+        <div class="absolute top-0 left-1/4 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl animate-float"></div>
+        <div class="absolute bottom-0 right-1/4 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl animate-float" style="animation-delay: 2s;"></div>
+    </div>
+
+    <!-- Header -->
+    <div class="glass-dark sticky top-0 z-50 border-b border-white/10 shadow-2xl">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-cyan-500 to-teal-600 rounded-xl flex items-center justify-center shadow-lg">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-white">Advanced Features</h1>
+                        <p class="text-xs text-gray-400">Crowd Flow, VIP Tracking & Recommendations</p>
+                    </div>
+                </div>
+                <a href="/" class="px-5 py-2.5 bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-600 text-white rounded-xl font-semibold transform hover:-translate-y-1 hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-2xl flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                    </svg>
+                    Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 relative z-10">
+
+        <!-- Crowd Flow Analysis Panel -->
+        <div class="glass rounded-2xl p-6 border border-white/10 shadow-2xl card-hover mb-8">
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-white">Crowd Flow Analysis</h3>
+                        <p class="text-sm text-gray-400">Real-time movement patterns & direction detection</p>
+                    </div>
+                </div>
+                <button onclick="refreshFlowAnalysis()" class="p-2 hover:bg-white/10 rounded-lg transition-colors" title="Refresh flow data">
+                    <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                </button>
+            </div>
+            <div id="flowAnalysisPanel" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div class="text-center py-6 text-gray-400 col-span-full">Loading flow data...</div>
+            </div>
+        </div>
+
+        <!-- VIP/Watchlist Detection Panel -->
+        <div class="glass rounded-2xl p-6 border border-white/10 shadow-2xl card-hover mb-8">
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl flex items-center justify-center shadow-lg">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m6.364 1.636l-.707-.707M21 12h-1m1.364 6.364l-.707-.707M12 21v1m-6.364-1.636l.707-.707M3 12h1M3.636 5.636l.707-.707M12 9a3 3 0 100 6 3 3 0 000-6z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-white">VIP & Threat Tracking</h3>
+                        <p class="text-sm text-gray-400">Real-time VIP detection and security alerts</p>
+                    </div>
+                </div>
+                <button onclick="refreshVIPStatus()" class="p-2 hover:bg-white/10 rounded-lg transition-colors" title="Refresh VIP status">
+                    <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div class="bg-blue-500/10 border border-blue-500/30 rounded-xl p-4 text-center">
+                    <p class="text-xs uppercase text-blue-400 tracking-wide font-semibold">Active VIPs</p>
+                    <p class="text-4xl font-bold text-blue-300 mt-2" id="activeVIPsCount">0</p>
+                </div>
+                <div class="bg-red-500/10 border border-red-500/30 rounded-xl p-4 text-center">
+                    <p class="text-xs uppercase text-red-400 tracking-wide font-semibold">Active Threats</p>
+                    <p class="text-4xl font-bold text-red-300 mt-2" id="activeThreatsCount">0</p>
+                </div>
+            </div>
+            <div id="vipAlertPanel" class="space-y-2">
+                <div class="text-center py-4 text-gray-400 text-sm">No VIP/Threat alerts</div>
+            </div>
+        </div>
+
+        <!-- Crowd Control Recommendations Panel -->
+        <div class="glass rounded-2xl p-6 border border-white/10 shadow-2xl card-hover">
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl flex items-center justify-center shadow-lg">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-white">Automated Recommendations</h3>
+                        <p class="text-sm text-gray-400">AI-powered crowd control suggestions</p>
+                    </div>
+                </div>
+                <button onclick="refreshRecommendations()" class="p-2 hover:bg-white/10 rounded-lg transition-colors" title="Refresh recommendations">
+                    <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                </button>
+            </div>
+            <div id="recommendationsPanel" class="space-y-3">
+                <div class="text-center py-6 text-gray-400">Loading recommendations...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Refresh Functions (same as in main dashboard)
+        async function refreshFlowAnalysis() {
+            try {
+                const response = await fetch('/api/flow/all');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                
+                const data = await response.json();
+                const panel = document.getElementById('flowAnalysisPanel');
+                
+                if (!data.flows || Object.keys(data.flows).length === 0) {
+                    panel.innerHTML = '<div class="text-center py-6 text-gray-400 col-span-full">No flow data available</div>';
+                    return;
+                }
+                
+                let html = '';
+                for (const [zone, flow] of Object.entries(data.flows)) {
+                    const direction = flow.direction_major || 'Stationary';
+                    const speed = flow.avg_speed || 0;
+                    const bottleneck = flow.bottleneck ? 'Yes' : 'No';
+                    const count = flow.count || 0;
+                    
+                    html += `
+                        <div class="bg-black/20 border border-white/10 rounded-lg p-4 glass-dark">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="font-semibold text-cyan-300">${zone.replace(/_/g, ' ').toUpperCase()}</span>
+                                <span class="text-xs px-2 py-1 bg-purple-500/30 text-purple-300 rounded capitalize">${direction}</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 text-sm">
+                                <div><span class="text-gray-400">Speed:</span><br><span class="text-green-400 font-semibold">${speed.toFixed(1)} px/s</span></div>
+                                <div><span class="text-gray-400">Bottleneck:</span><br><span class="text-orange-400 font-semibold">${bottleneck}</span></div>
+                                <div><span class="text-gray-400">Tracked:</span><br><span class="text-cyan-400 font-semibold">${count}</span></div>
+                            </div>
+                        </div>
+                    `;
+                }
+                panel.innerHTML = html;
+            } catch (error) {
+                console.error('Error loading flow analysis:', error);
+                document.getElementById('flowAnalysisPanel').innerHTML = 
+                    '<div class="text-center py-6 text-red-400 col-span-full">Error loading flow data</div>';
+            }
+        }
+
+        async function refreshVIPStatus() {
+            try {
+                const vipResponse = await fetch('/api/vip-status');
+                const threatResponse = await fetch('/api/threat-status');
+                
+                if (!vipResponse.ok || !threatResponse.ok) {
+                    throw new Error('API error');
+                }
+                
+                const vipData = await vipResponse.json();
+                const threatData = await threatResponse.json();
+                
+                const vipStatus = vipData.vip_status || {};
+                const threatStatus = threatData.threat_status || {};
+                
+                const activeVIPs = vipStatus.vips_present ? vipStatus.vips_present.length : 0;
+                const activeThreats = threatStatus.critical_threats ? threatStatus.critical_threats.length : 0;
+                
+                document.getElementById('activeVIPsCount').textContent = activeVIPs;
+                document.getElementById('activeThreatsCount').textContent = activeThreats;
+                
+                let alertHtml = '';
+                
+                if (activeThreats > 0 && threatStatus.critical_threats) {
+                    for (const threat of threatStatus.critical_threats) {
+                        alertHtml += `
+                            <div class="bg-red-500/10 border border-red-500/30 rounded-lg p-3 glass-dark">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-red-400 text-lg font-bold">!</span>
+                                    <div class="flex-1">
+                                        <p class="font-semibold text-red-300 text-sm">${threat.name || 'THREAT DETECTED'}</p>
+                                        <p class="text-xs text-gray-400">${threat.last_zone || 'Location: Unknown'}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+                
+                if (activeVIPs > 0 && vipStatus.vips_present) {
+                    for (const vip of vipStatus.vips_present) {
+                        alertHtml += `
+                            <div class="bg-blue-500/10 border border-blue-500/30 rounded-lg p-3 glass-dark">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-blue-400 text-lg">👑</span>
+                                    <div class="flex-1">
+                                        <p class="font-semibold text-blue-300 text-sm">${vip.name || 'VIP'}</p>
+                                        <p class="text-xs text-gray-400">${vip.zone || 'Location: Unknown'}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+                
+                if (!alertHtml) {
+                    alertHtml = '<div class="text-center py-4 text-gray-400 text-sm">All clear - No active alerts</div>';
+                }
+                
+                document.getElementById('vipAlertPanel').innerHTML = alertHtml;
+            } catch (error) {
+                console.error('Error loading VIP status:', error);
+                document.getElementById('vipAlertPanel').innerHTML = 
+                    '<div class="text-center py-4 text-amber-400 text-sm">Error loading data</div>';
+            }
+        }
+
+        async function refreshRecommendations() {
+            try {
+                const response = await fetch('/api/recommendations');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                
+                const data = await response.json();
+                const recommendations = data.recommendations || [];
+                const panel = document.getElementById('recommendationsPanel');
+                
+                if (recommendations.length === 0) {
+                    panel.innerHTML = '<div class="text-center py-8 text-gray-400"><p>All systems normal</p><p class="text-xs mt-2">No recommendations needed</p></div>';
+                    return;
+                }
+                
+                let html = '';
+                for (const rec of recommendations) {
+                    const priorityColor = rec.priority >= 90 ? 'red' : rec.priority >= 70 ? 'yellow' : 'green';
+                    const priorityBg = priorityColor === 'red' ? 'bg-red-500/10 border-red-500/30' : 
+                                      priorityColor === 'yellow' ? 'bg-yellow-500/10 border-yellow-500/30' : 
+                                      'bg-green-500/10 border-green-500/30';
+                    const priorityText = priorityColor === 'red' ? 'text-red-400' : 
+                                        priorityColor === 'yellow' ? 'text-yellow-400' : 
+                                        'text-green-400';
+                    
+                    html += `
+                        <div class="${priorityBg} border rounded-lg p-4 glass-dark backdrop-blur-sm">
+                            <div class="flex items-start justify-between mb-2">
+                                <div class="flex-1">
+                                    <h4 class="font-semibold text-white">${rec.title || rec.action}</h4>
+                                    <p class="text-sm text-gray-300 mt-1">${rec.description || rec.reason}</p>
+                                </div>
+                                <span class="${priorityText} text-xs font-bold px-2 py-1 bg-black/30 rounded ml-2 whitespace-nowrap">
+                                    P: ${rec.priority}/100
+                                </span>
+                            </div>
+                            <button onclick="executeRecommendation('${rec.action}', '${rec.zone || 'ALL'}')" 
+                                    class="w-full mt-3 px-3 py-2 bg-white/20 hover:bg-white/30 rounded text-sm text-white font-semibold transition-all duration-200 border border-white/10 hover:border-white/20">
+                                Execute
+                            </button>
+                        </div>
+                    `;
+                }
+                panel.innerHTML = html;
+            } catch (error) {
+                console.error('Error loading recommendations:', error);
+                document.getElementById('recommendationsPanel').innerHTML = 
+                    '<div class="text-center py-6 text-amber-400">Unable to load recommendations</div>';
+            }
+        }
+
+        async function executeRecommendation(action, zone) {
+            try {
+                const rec_id = `${zone}_${action}`;
+                const response = await fetch(`/api/recommendations/${rec_id}/execute`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action, zone, executed_at: new Date().toISOString() })
+                });
+                
+                if (response.ok) {
+                    alert(`Action "${action}" executed for ${zone}`);
+                    setTimeout(refreshRecommendations, 1000);
+                } else {
+                    alert('Failed to execute recommendation');
+                }
+            } catch (error) {
+                console.error('Error executing recommendation:', error);
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            refreshFlowAnalysis();
+            refreshVIPStatus();
+            refreshRecommendations();
+            
+            // Auto-refresh every 5-10 seconds
+            setInterval(refreshFlowAnalysis, 10000);
+            setInterval(refreshVIPStatus, 5000);
+            setInterval(refreshRecommendations, 8000);
+        });
+    </script>
+</body>
+</html>
