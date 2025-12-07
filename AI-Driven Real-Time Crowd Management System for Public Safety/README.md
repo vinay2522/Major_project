@@ -39,14 +39,20 @@ A comprehensive real-time crowd monitoring and safety management system that hel
    pip install -r requirements.txt
    ```
 
-3. **Configure environment variables**
+3. **Download YOLOv8 model** (one-time setup)
+   ```bash
+   python download_model.py
+   ```
+   This will automatically download the YOLOv8n model (~6MB) needed for person detection.
+
+4. **Configure environment variables**
    ```bash
    # The .env file is already created with default values
    # You can modify it if needed
    cat .env
    ```
 
-4. **Verify video files**
+5. **Verify video files**
    ```bash
    ls videos/
    # Should show: balcony_view.mp4, ground_crowd.mp4, hall_event.mp4, lobby_entrance.mp4, parking_exit.mp4
